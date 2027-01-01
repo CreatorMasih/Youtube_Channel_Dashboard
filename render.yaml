@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: horror-shorts-auto-uploader
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.18.0
+      - key: TIMEZONE
+        value: Asia/Kolkata
+      - key: SCHEDULE_SLOT_1
+        value: "20:00"
+      - key: SCHEDULE_SLOT_2
+        value: "22:00"
+      - key: DRIVE_FOLDER_ID
+        value: 1_-veCKo1ZziX9ovZBFuOyyCgvpTMyd2c
+      - key: GOOGLE_SHEET_TAB
+        value: Queue
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        sync: false
+      - key: GOOGLE_REFRESH_TOKEN
+        sync: false
+      - key: GOOGLE_SHEET_ID
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: DASHBOARD_PASSWORD
+        sync: false
+      - key: CRON_SECRET
+        sync: false

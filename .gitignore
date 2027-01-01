@@ -1,0 +1,7 @@
+node_modules/
+.env
+data/tokens.json
+temp/*
+!temp/.gitkeep
+!data/.gitkeep
+*.log
