@@ -1,6 +1,7 @@
 const state = {
   items: [],
   summary: { total: 0, uploaded: 0, pending: 0, failed: 0, editing: 0 },
+  analytics: null,
   filter: 'all',
   search: '',
   visibleLimit: 30,
@@ -9,6 +10,7 @@ const state = {
   theme: localStorage.getItem('horror_theme') || 'dark'
 };
 
+let topViewsChart = null;
 let dailyChart = null;
 let donutChart = null;
 
@@ -31,6 +33,16 @@ const els = {
   countdownTimer: document.getElementById('countdownTimer'),
   nextSlotFull: document.getElementById('nextSlotFull'),
   pipelineActivity: document.getElementById('pipelineActivity'),
+  ytChannelName: document.getElementById('ytChannelName'),
+  ytUpdatedBadge: document.getElementById('ytUpdatedBadge'),
+  refreshStatsBtn: document.getElementById('refreshStatsBtn'),
+  ytSubs: document.getElementById('ytSubs'),
+  ytViews: document.getElementById('ytViews'),
+  ytShortsViewsSub: document.getElementById('ytShortsViewsSub'),
+  ytLikes: document.getElementById('ytLikes'),
+  ytComments: document.getElementById('ytComments'),
+  ytTrackedSub: document.getElementById('ytTrackedSub'),
+  topViewsBadge: document.getElementById('topViewsBadge'),
   weeklyUploadedBadge: document.getElementById('weeklyUploadedBadge'),
   completionPercentBadge: document.getElementById('completionPercentBadge'),
   queueMeta: document.getElementById('queueMeta'),
@@ -44,6 +56,19 @@ const els = {
   clearLogsBtn: document.getElementById('clearLogsBtn'),
   toast: document.getElementById('toast')
 };
+
+function formatCompact(n) {
+  const num = Number(n || 0);
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1)}M`;
+  if (num >= 1_000) return `${(num / 1_000).toFixed(1)}K`;
+  return num.toLocaleString('en-IN');
+}
+
+function extractVideoId(url) {
+  if (!url) return null;
+  const match = String(url).match(/(?:shorts\/|watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return match ? match[1] : null;
+}
 
 // ==========================================
 // Theme Management (Dark / Light)
@@ -123,12 +148,84 @@ function computeLast7DaysUploads(items) {
   return { labels: days, counts, weeklyTotal };
 }
 
+function renderYouTubeAnalytics() {
+  const a = state.analytics;
+  if (!a) {
+    els.ytSubs.textContent = '—';
+    els.ytViews.textContent = '—';
+    els.ytLikes.textContent = '—';
+    els.ytComments.textContent = '—';
+    return;
+  }
+
+  if (a.channel) {
+    els.ytChannelName.textContent = `${a.channel.title} — YouTube Analytics`;
+    els.ytSubs.textContent = formatCompact(a.channel.subscribers);
+    els.ytViews.textContent = formatCompact(a.channel.totalViews);
+  }
+
+  const t = a.totals || { shortsViews: 0, shortsLikes: 0, shortsComments: 0, trackedUploaded: 0 };
+  els.ytShortsViewsSub.textContent = `Auto-Shorts views: ${formatCompact(t.shortsViews)}`;
+  els.ytLikes.textContent = formatCompact(t.shortsLikes);
+  els.ytComments.textContent = formatCompact(t.shortsComments);
+  els.ytTrackedSub.textContent = `${t.trackedUploaded} uploaded Short(s) tracked`;
+  if (a.fetchedAt) {
+    els.ytUpdatedBadge.textContent = `Updated ${new Date(a.fetchedAt).toLocaleTimeString()}`;
+  }
+}
+
 function renderCharts() {
   if (typeof Chart === 'undefined') return;
 
   const isDark = state.theme === 'dark';
   const textColor = isDark ? '#94a0b8' : '#475569';
   const gridColor = isDark ? 'rgba(148, 160, 184, 0.1)' : 'rgba(15, 23, 42, 0.08)';
+
+  // 0. Top Shorts by Views (Horizontal Bar Chart)
+  const topList = (state.analytics && state.analytics.topVideos) || [];
+  els.topViewsBadge.textContent = topList.length ? `Top ${topList.length}` : 'No uploads yet';
+  const topCtx = document.getElementById('topViewsChart');
+  if (topCtx) {
+    if (topViewsChart) topViewsChart.destroy();
+    const topLabels = topList.length
+      ? topList.map((v) => (v.title.length > 22 ? `${v.title.slice(0, 22)}…` : v.title))
+      : ['Upload a Short to see views'];
+    const topData = topList.length ? topList.map((v) => v.views) : [0];
+
+    topViewsChart = new Chart(topCtx, {
+      type: 'bar',
+      data: {
+        labels: topLabels,
+        datasets: [
+          {
+            label: 'Views',
+            data: topData,
+            backgroundColor: 'rgba(16, 185, 129, 0.82)',
+            hoverBackgroundColor: '#34d399',
+            borderRadius: 6,
+            maxBarThickness: 22
+          }
+        ]
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: {
+            beginAtZero: true,
+            grid: { color: gridColor },
+            ticks: { color: textColor, font: { size: 11 } }
+          },
+          y: {
+            grid: { display: false },
+            ticks: { color: textColor, font: { size: 11 } }
+          }
+        }
+      }
+    });
+  }
 
   // 1. Daily Uploads Bar Chart
   const { labels, counts, weeklyTotal } = computeLast7DaysUploads(state.items);
@@ -241,7 +338,7 @@ function renderQueue() {
   if (!filtered.length) {
     els.queueTableBody.innerHTML = `
       <tr>
-        <td colspan="6" class="empty-cell">
+        <td colspan="7" class="empty-cell">
           No videos match this filter. Click <strong>Rescan Drive</strong> to sync .mp4 files.
         </td>
       </tr>`;
@@ -250,6 +347,7 @@ function renderQueue() {
   }
 
   const visible = filtered.slice(0, state.visibleLimit);
+  const videosById = (state.analytics && state.analytics.videosById) || {};
 
   els.queueTableBody.innerHTML = visible
     .map((item) => {
@@ -257,6 +355,12 @@ function renderQueue() {
       const badgeClass = getStatusBadgeClass(status);
       const isFailed = status.toLowerCase() === 'failed';
       const isPending = status.toLowerCase() === 'pending';
+
+      const vid = extractVideoId(item.youtubeUrl);
+      const stats = vid ? videosById[vid] : null;
+      const perfHtml = stats
+        ? `<span class="perf-pill" title="Views / Likes / Comments">&#128065; ${formatCompact(stats.views)} &nbsp;&#128077; ${formatCompact(stats.likes)}</span>`
+        : '<span class="file-id">&mdash;</span>';
 
       const driveLink = item.driveLink
         ? `<a class="link-chip" href="${escapeHtml(item.driveLink)}" target="_blank" rel="noopener">Drive</a>`
@@ -279,6 +383,7 @@ function renderQueue() {
             <span class="file-id">${escapeHtml(item.fileId)}</span>
           </td>
           <td><span class="badge ${badgeClass}">${escapeHtml(status)}</span></td>
+          <td class="perf-cell">${perfHtml}</td>
           <td>${escapeHtml(item.scheduledTime || '—')}</td>
           <td><div class="link-group">${driveLink}${ytLink || ''}</div></td>
           <td class="error-cell" title="${escapeHtml(item.errorLog)}">${escapeHtml(item.errorLog || '—')}</td>
@@ -299,9 +404,10 @@ function renderQueue() {
   });
 }
 
-async function fetchStatus() {
+async function fetchStatus({ refreshStats = false } = {}) {
   try {
-    const res = await fetch('/api/status');
+    const url = refreshStats ? '/api/status?refreshStats=1' : '/api/status';
+    const res = await fetch(url);
     const data = await res.json();
 
     const st = data.status || {};
@@ -309,6 +415,7 @@ async function fetchStatus() {
 
     state.items = data.items || [];
     state.summary = sum;
+    state.analytics = data.analytics || null;
     state.isProcessing = Boolean(st.isProcessing);
     state.nextSlotIso = st.nextSlot ? st.nextSlot.iso : null;
 
@@ -366,6 +473,7 @@ async function fetchStatus() {
       ? `Last Drive sync: ${new Date(st.lastSyncAt).toLocaleTimeString()} • ${state.items.length} tracked`
       : `Drive folder: ${st.driveFolderId || 'not set'} • ${state.items.length} tracked`;
 
+    renderYouTubeAnalytics();
     renderQueue();
     renderCharts();
   } catch (err) {
@@ -468,6 +576,17 @@ function connectLogStream() {
 // Event bindings
 els.rescanBtn.addEventListener('click', triggerRescan);
 els.uploadNextBtn.addEventListener('click', () => triggerUpload(null));
+els.refreshStatsBtn.addEventListener('click', async () => {
+  els.refreshStatsBtn.disabled = true;
+  els.refreshStatsBtn.textContent = 'Refreshing...';
+  try {
+    await fetchStatus({ refreshStats: true });
+    showToast('YouTube views & stats refreshed!');
+  } finally {
+    els.refreshStatsBtn.textContent = 'Refresh Views';
+    els.refreshStatsBtn.disabled = false;
+  }
+});
 els.clearLogsBtn.addEventListener('click', async () => {
   await fetch('/api/logs/clear', { method: 'POST' });
 });

@@ -357,11 +357,94 @@ body {
   font-weight: 700;
 }
 
+/* YouTube Live Analytics Strip */
+.yt-analytics-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 0 2px;
+}
+
+.section-title-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.section-title-group h2 {
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.yt-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--crimson);
+  box-shadow: 0 0 10px var(--crimson);
+}
+
+.yt-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.yt-card {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.yt-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.yt-views .yt-value { color: var(--crimson); }
+.yt-likes .yt-value { color: var(--green); }
+.yt-comments .yt-value { color: var(--blue); }
+
+.perf-cell {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  color: var(--muted);
+}
+
+.perf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 600;
+}
+
 /* Charts Row */
 .charts-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
   gap: 16px;
+}
+
+.charts-grid-3 {
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.15fr) minmax(270px, 0.95fr);
 }
 
 .chart-card {
@@ -666,13 +749,15 @@ tr:hover td {
 
 /* Mobile & Tablet Responsiveness */
 @media (max-width: 1120px) {
-  .metrics-grid {
+  .metrics-grid,
+  .yt-metrics-grid {
     grid-template-columns: repeat(2, 1fr);
   }
   .countdown-card {
     grid-column: span 2;
   }
   .charts-grid,
+  .charts-grid-3,
   .content-grid {
     grid-template-columns: 1fr;
   }

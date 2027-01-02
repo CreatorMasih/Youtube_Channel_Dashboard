@@ -344,6 +344,7 @@ class PipelineService {
         youtubeUrl: uploadResult.url,
         errorLog: ''
       });
+      youtubeService.invalidateCache();
 
       logger.success(
         'Pipeline',

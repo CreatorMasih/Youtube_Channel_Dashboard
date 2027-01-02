@@ -4,6 +4,7 @@ const config = require('./config');
 const logger = require('./utils/logger');
 const googleAuth = require('./services/googleAuth');
 const pipeline = require('./services/pipelineService');
+const youtubeService = require('./services/youtubeService');
 
 const app = express();
 app.use(express.json());
@@ -115,11 +116,24 @@ app.get('/api/status', async (req, res) => {
   try {
     const status = pipeline.getStatus();
     const queue = await pipeline.getQueueSummary();
+    let analytics = null;
+    if (status.authenticated) {
+      try {
+        const forceRefresh = req.query.refreshStats === '1';
+        const uploadedItems = queue.items.filter(
+          (i) => (i.status || '').toLowerCase() === 'uploaded' && i.youtubeUrl
+        );
+        analytics = await youtubeService.getAnalytics(uploadedItems, { forceRefresh });
+      } catch (ytErr) {
+        logger.warn('YouTube', `Analytics fetch warning: ${ytErr.message}`);
+      }
+    }
     res.json({
       ok: true,
       status,
       summary: queue.summary,
-      items: queue.items
+      items: queue.items,
+      analytics
     });
   } catch (err) {
     logger.error('API', `Failed to load dashboard status: ${err.message}`);
@@ -128,7 +142,8 @@ app.get('/api/status', async (req, res) => {
       error: err.message,
       status: pipeline.getStatus(),
       summary: { total: 0, uploaded: 0, pending: 0, failed: 0, editing: 0 },
-      items: []
+      items: [],
+      analytics: null
     });
   }
 });

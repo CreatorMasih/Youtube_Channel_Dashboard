@@ -82,13 +82,64 @@
       </div>
     </section>
 
+    <!-- YouTube Live Channel Analytics -->
+    <section class="yt-analytics-section">
+      <div class="section-bar">
+        <div class="section-title-group">
+          <span class="yt-dot" aria-hidden="true"></span>
+          <h2 id="ytChannelName">YouTube Channel Analytics</h2>
+          <span id="ytUpdatedBadge" class="panel-sub">Syncing live YouTube stats...</span>
+        </div>
+        <button id="refreshStatsBtn" class="btn btn-ghost btn-sm">Refresh Views</button>
+      </div>
+
+      <div class="yt-metrics-grid">
+        <div class="card yt-card">
+          <span class="stat-label">Subscribers</span>
+          <span id="ytSubs" class="yt-value">—</span>
+          <span class="stat-sub">Channel audience</span>
+        </div>
+
+        <div class="card yt-card yt-views">
+          <span class="stat-label">Total Views</span>
+          <span id="ytViews" class="yt-value">—</span>
+          <span id="ytShortsViewsSub" class="stat-sub">Shorts views: —</span>
+        </div>
+
+        <div class="card yt-card yt-likes">
+          <span class="stat-label">Shorts Likes</span>
+          <span id="ytLikes" class="yt-value">—</span>
+          <span class="stat-sub">Across uploaded Shorts</span>
+        </div>
+
+        <div class="card yt-card yt-comments">
+          <span class="stat-label">Shorts Comments</span>
+          <span id="ytComments" class="yt-value">—</span>
+          <span id="ytTrackedSub" class="stat-sub">0 videos tracked</span>
+        </div>
+      </div>
+    </section>
+
     <!-- Analytics Graphs Row -->
-    <section class="charts-grid">
+    <section class="charts-grid charts-grid-3">
       <div class="card chart-card">
         <div class="chart-header">
           <div>
-            <h2>Daily Uploads (Last 7 Days)</h2>
-            <p class="panel-sub">Target: 2 Shorts/day (8:00 PM &amp; 10:00 PM IST)</p>
+            <h2>Top Shorts by Views</h2>
+            <p class="panel-sub">Live YouTube Data API v3 performance</p>
+          </div>
+          <span id="topViewsBadge" class="slot-badge">Live</span>
+        </div>
+        <div class="chart-box">
+          <canvas id="topViewsChart"></canvas>
+        </div>
+      </div>
+
+      <div class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h2>Daily Uploads (7 Days)</h2>
+            <p class="panel-sub">Target: 2 Shorts/day (8 PM &amp; 10 PM IST)</p>
           </div>
           <span id="weeklyUploadedBadge" class="pill pill-ok">0 this week</span>
         </div>
@@ -145,6 +196,7 @@
               <tr>
                 <th>Title / File ID</th>
                 <th>Status</th>
+                <th>Views / Likes</th>
                 <th>Scheduled (IST)</th>
                 <th>Links</th>
                 <th>Error Log</th>
@@ -153,7 +205,7 @@
             </thead>
             <tbody id="queueTableBody">
               <tr>
-                <td colspan="6" class="empty-cell">Loading queue...</td>
+                <td colspan="7" class="empty-cell">Loading queue...</td>
               </tr>
             </tbody>
           </table>
